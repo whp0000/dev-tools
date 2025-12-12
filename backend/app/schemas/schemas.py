@@ -9,6 +9,7 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str
+    confirm_password: str  # 确认密码
     email: str  # 注册时必须提供邮箱
 
 class User(UserBase):
@@ -33,6 +34,11 @@ class EmailLogin(BaseModel):
     email: str
     code: str
 
+# 密码登录相关
+class PasswordLogin(BaseModel):
+    username: str
+    password: str
+
 # 密码重置相关
 class PasswordResetRequest(BaseModel):
     email: str
@@ -41,6 +47,7 @@ class PasswordReset(BaseModel):
     email: str
     code: str
     new_password: str
+    confirm_password: str  # 确认新密码
 
 # 认证相关
 class UserLogin(BaseModel):
@@ -112,6 +119,25 @@ class LoginRecordCreate(LoginRecordBase):
 class LoginRecord(LoginRecordBase):
     id: int
     login_time: datetime
+    
+    class Config:
+        from_attributes = True
+
+# 注册记录相关
+class RegisterRecordBase(BaseModel):
+    user_id: Optional[int] = None
+    username: str
+    email: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    register_status: str = "success"
+
+class RegisterRecordCreate(RegisterRecordBase):
+    pass
+
+class RegisterRecord(RegisterRecordBase):
+    id: int
+    register_time: datetime
     
     class Config:
         from_attributes = True

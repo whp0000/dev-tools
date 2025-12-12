@@ -6,8 +6,8 @@ from sqlalchemy import desc
 from app.auth.crud import get_user_by_username, get_all_users
 from app.auth.utils import verify_token
 from app.db.database import get_db
-from app.models.models import User, LoginRecord, ToolUsage
-from app.schemas.schemas import User as UserSchema, LoginRecord as LoginRecordSchema, ToolUsage as ToolUsageSchema
+from app.models.models import User, LoginRecord, ToolUsage, RegisterRecord
+from app.schemas.schemas import User as UserSchema, LoginRecord as LoginRecordSchema, ToolUsage as ToolUsageSchema, RegisterRecord as RegisterRecordSchema
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 oauth2_scheme = HTTPBearer()
@@ -110,3 +110,35 @@ async def get_tool_specific_usage(
     db: Session = Depends(get_db)
 ):
     return db.query(ToolUsage).filter(ToolUsage.tool_name == tool_name).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+
+# 获取所有注册记录
+@router.get("/register-records", response_model=list[RegisterRecordSchema])
+async def get_register_records(
+    skip: int = 0,
+    limit: int = 100,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return db.query(RegisterRecord).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+
+# 根据用户名获取注册记录
+@router.get("/users/{username}/register-records", response_model=list[RegisterRecordSchema])
+async def get_user_register_records(
+    username: str,
+    skip: int = 0,
+    limit: int = 100,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return db.query(RegisterRecord).filter(RegisterRecord.username == username).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+
+# 根据邮箱获取注册记录
+@router.get("/emails/{email}/register-records", response_model=list[RegisterRecordSchema])
+async def get_email_register_records(
+    email: str,
+    skip: int = 0,
+    limit: int = 100,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return db.query(RegisterRecord).filter(RegisterRecord.email == email).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()

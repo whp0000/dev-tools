@@ -1,12 +1,14 @@
 <template>
   <div class="work-record-container">
-    <div class="top-bar">
-      <el-button @click="backToTools" type="primary" plain size="small">返回工具列表</el-button>
-    </div>
-    <div class="calendar-header">
-      <el-button @click="prevMonth" type="primary" plain size="small">&lt;</el-button>
-      <el-title :level="3">{{ currentYear }}年{{ currentMonth + 1 }}月</el-title>
-      <el-button @click="nextMonth" type="primary" plain size="small">&gt;</el-button>
+    <div class="header-row">
+      <div class="top-bar">
+        <el-button @click="backToTools" type="primary" plain size="small">返回工具列表</el-button>
+      </div>
+      <div class="calendar-header">
+        <el-button @click="prevMonth" type="primary" plain size="small">&lt;</el-button>
+        <el-title :level="3">{{ currentYear }}年{{ currentMonth + 1 }}月</el-title>
+        <el-button @click="nextMonth" type="primary" plain size="small">&gt;</el-button>
+      </div>
     </div>
     
     <div class="calendar">
@@ -19,7 +21,10 @@
           v-for="day in calendarDays"
           :key="day.date"
           class="day-card"
-          :class="{ 'other-month': !day.isCurrentMonth }"
+          :class="{ 
+            'other-month': !day.isCurrentMonth,
+            'today': day.isToday 
+          }"
         >
           <!-- 右上角天号浮动组件 -->
           <div class="day-number">
@@ -61,14 +66,18 @@ const calendarDays = computed(() => {
   const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0)
   const startDate = new Date(firstDay)
   startDate.setDate(startDate.getDate() - firstDay.getDay())
+  // 获取今天的日期字符串，用于比较
+  const todayStr = currentDate.toISOString().split('T')[0]
   
   for (let i = 0; i < 42; i++) {
     const date = new Date(startDate)
     date.setDate(startDate.getDate() + i)
+    const dateStr = date.toISOString().split('T')[0]
     days.push({
       day: date.getDate(),
-      date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
-      isCurrentMonth: date.getMonth() === currentMonth.value
+      date: dateStr,
+      isCurrentMonth: date.getMonth() === currentMonth.value,
+      isToday: dateStr === todayStr
     })
   }
   
@@ -228,17 +237,25 @@ onMounted(() => {
   overflow: hidden;
 }
 
+/* 头部行布局 */
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0px;
+}
+
 .top-bar {
-  margin-bottom: 20px;
-  text-align: left;
+  flex: 0 0 auto;
 }
 
 .calendar-header {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 20px;
+  flex: 1;
   height: 50px;
+  margin: 0;
 }
 
 .calendar-header .el-title {
@@ -307,6 +324,23 @@ onMounted(() => {
 
 .day-card.other-month {
   opacity: 0.5;
+}
+
+/* 当前天的样式 */
+.day-card.today {
+  background-color: #e3f2fd;
+  border: 2px solid #2196f3;
+}
+
+.day-card.today:hover {
+  background-color: #bbdefb;
+}
+
+/* 当前天的天号样式 */
+.day-card.today .day-number {
+  background-color: #2196f3;
+  color: white;
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.4);
 }
 
 /* 非当前月份内容不可编辑样式 */

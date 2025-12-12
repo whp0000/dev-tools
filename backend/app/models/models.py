@@ -51,3 +51,15 @@ class LoginRecord(Base):
     ip_address = Column(String(255), nullable=True)
     user_agent = Column(String(512), nullable=True)
     login_status = Column(String(20), nullable=False, default="success")
+
+class RegisterRecord(Base):
+    __tablename__ = "register_records"
+    
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, nullable=True, index=True)  # 允许为null，例如注册失败的情况
+    username = Column(String(255), nullable=False)
+    email = Column(String(255), nullable=False)
+    register_time = Column(TIMESTAMP(timezone=True), server_default=func.now())
+    ip_address = Column(String(255), nullable=True)
+    user_agent = Column(String(512), nullable=True)
+    register_status = Column(String(20), nullable=False, default="success")

@@ -64,6 +64,25 @@ try:
         else:
             print("password_reset_code_created_at column already exists")
         
+        # 检查并创建register_records表
+        result = conn.execute(text("SHOW TABLES LIKE 'register_records'")).fetchall()
+        if not result:
+            conn.execute(text("""CREATE TABLE register_records (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NULL,
+                username VARCHAR(255) NOT NULL,
+                email VARCHAR(255) NOT NULL,
+                register_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                ip_address VARCHAR(255) NULL,
+                user_agent VARCHAR(512) NULL,
+                register_status VARCHAR(20) NOT NULL DEFAULT 'success',
+                INDEX idx_user_id (user_id),
+                INDEX idx_register_time (register_time)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"""))
+            print("Created register_records table")
+        else:
+            print("register_records table already exists")
+        
         # 提交事务
         conn.commit()
 except Exception as e:

@@ -3,22 +3,29 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
 
-from app.auth.crud import get_user_by_username, create_user, get_user_by_email, update_user_verification_code, verify_user_email
+from app.auth.crud import get_user_by_username, create_user, get_user_by_email, update_user_verification_code, verify_user_email, update_password_reset_code, update_user_password
 from app.auth.utils import verify_password, create_access_token, verify_token
 from app.auth.email_utils import generate_verification_code, send_verification_email, is_code_expired
 from app.schemas.schemas import (
-    UserCreate, UserLogin, Token, LoginRecordCreate, User as UserSchema,
-    VerificationCodeRequest, VerificationCodeVerify, EmailLogin, PasswordResetRequest, PasswordReset
+    UserCreate, Token, LoginRecordCreate, User as UserSchema,
+    VerificationCodeRequest, VerificationCodeVerify, EmailLogin, PasswordLogin, PasswordResetRequest, PasswordReset
 )
 from app.db.database import get_db
 from app.config.settings import settings
-from app.models.models import LoginRecord, User
+from app.models.models import LoginRecord, User, RegisterRecord
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 oauth2_scheme = HTTPBearer()
 
 @router.post("/register/send-code")
 def register_send_code(user: UserCreate, db: Session = Depends(get_db)):
+    # 检查密码是否一致
+    if user.password != user.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Passwords do not match"
+        )
+    
     # 检查用户名是否已存在
     existing_user = get_user_by_username(db, username=user.username)
     if existing_user:
@@ -53,12 +60,27 @@ def register_send_code(user: UserCreate, db: Session = Depends(get_db)):
     return {"detail": "Verification code sent successfully."}
 
 @router.post("/register/verify")
-def register_verify(request: VerificationCodeVerify, db: Session = Depends(get_db)):
+def register_verify(request: Request, verify_request: VerificationCodeVerify, db: Session = Depends(get_db)):
     from app.auth import verification_cache
     
+    # 获取IP地址和用户代理
+    ip_address = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "unknown")
+    
     # 检查缓存中的验证信息
-    cache_key = f"register:{request.email}"
+    cache_key = f"register:{verify_request.email}"
     if cache_key not in verification_cache:
+        # 记录注册失败
+        register_record = RegisterRecord(
+            username="",
+            email=verify_request.email,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            register_status="failed"
+        )
+        db.add(register_record)
+        db.commit()
+        
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Verification code not found or expired"
@@ -69,13 +91,35 @@ def register_verify(request: VerificationCodeVerify, db: Session = Depends(get_d
     # 检查验证码是否过期
     if is_code_expired(verify_data["created_at"]):
         del verification_cache[cache_key]
+        # 记录注册失败
+        register_record = RegisterRecord(
+            username=verify_data["username"],
+            email=verify_request.email,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            register_status="failed"
+        )
+        db.add(register_record)
+        db.commit()
+        
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Verification code expired"
         )
     
     # 检查验证码是否正确
-    if verify_data["code"] != request.code:
+    if verify_data["code"] != verify_request.code:
+        # 记录注册失败
+        register_record = RegisterRecord(
+            username=verify_data["username"],
+            email=verify_request.email,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            register_status="failed"
+        )
+        db.add(register_record)
+        db.commit()
+        
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid verification code"
@@ -84,7 +128,7 @@ def register_verify(request: VerificationCodeVerify, db: Session = Depends(get_d
     # 创建新用户
     user_create = UserCreate(
         username=verify_data["username"],
-        email=request.email,
+        email=verify_request.email,
         password=verify_data["password"]
     )
     
@@ -92,6 +136,18 @@ def register_verify(request: VerificationCodeVerify, db: Session = Depends(get_d
     
     # 验证邮箱
     verify_user_email(db, db_user.id)
+    
+    # 记录注册成功
+    register_record = RegisterRecord(
+        user_id=db_user.id,
+        username=db_user.username,
+        email=db_user.email,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        register_status="success"
+    )
+    db.add(register_record)
+    db.commit()
     
     # 清除缓存
     del verification_cache[cache_key]
@@ -149,7 +205,7 @@ def verify_email(request: VerificationCodeVerify, db: Session = Depends(get_db))
     return {"access_token": access_token, "token_type": "bearer"}
 
 @router.post("/login", response_model=Token)
-def login(request: Request, user: UserLogin, db: Session = Depends(get_db)):
+def login(request: Request, user: PasswordLogin, db: Session = Depends(get_db)):
     # 获取IP地址和用户代理
     ip_address = request.client.host if request.client else "unknown"
     user_agent = request.headers.get("user-agent", "unknown")
@@ -307,8 +363,42 @@ def forgot_password(request: PasswordResetRequest, db: Session = Depends(get_db)
     
     return {"detail": "If the email exists, a password reset code will be sent."}
 
+@router.post("/forgot-password/verify")
+def verify_forgot_password(request: VerificationCodeVerify, db: Session = Depends(get_db)):
+    # 查找用户
+    db_user = get_user_by_email(db, email=request.email)
+    if not db_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # 检查验证码是否有效
+    if not db_user.password_reset_code or db_user.password_reset_code != request.code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+    
+    # 检查验证码是否过期
+    if not db_user.password_reset_code_created_at or is_code_expired(db_user.password_reset_code_created_at):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code expired"
+        )
+    
+    # 验证码验证成功，允许用户重置密码
+    return {"detail": "Verification code verified successfully."}
+
 @router.post("/reset-password")
 def reset_password(request: PasswordReset, db: Session = Depends(get_db)):
+    # 检查密码是否一致
+    if request.new_password != request.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Passwords do not match"
+        )
+    
     # 查找用户
     db_user = get_user_by_email(db, email=request.email)
     if not db_user:

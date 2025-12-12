@@ -35,6 +35,16 @@
             placeholder="请输入密码"
           />
         </div>
+        <div class="form-group">
+          <label for="confirmPassword">确认密码</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            v-model="confirmPassword"
+            required
+            placeholder="请确认密码"
+          />
+        </div>
         <div class="form-group verification-code-group">
           <div>
             <label for="verificationCode">验证码</label>
@@ -175,7 +185,22 @@
             placeholder="请输入注册邮箱"
           />
         </div>
-        <button type="submit" class="btn-primary">发送重置密码验证码</button>
+        <div class="form-group verification-code-group">
+          <div>
+            <label for="verificationCode">验证码</label>
+            <input
+              type="text"
+              id="verificationCode"
+              v-model="authStore.form.verificationCode"
+              required
+              placeholder="请输入验证码"
+            />
+          </div>
+          <button type="button" class="btn-send-code" :disabled="isSendingCode" @click="sendResetPasswordCode">
+            {{ isSendingCode ? `${countdown}s后重新发送` : '发送验证码' }}
+          </button>
+        </div>
+        <button type="submit" class="btn-primary">验证验证码</button>
         <p class="toggle-text">
           <span @click="resetAuthFlow">返回登录</span>
         </p>
@@ -218,6 +243,16 @@
             placeholder="请输入新密码"
           />
         </div>
+        <div class="form-group">
+          <label for="confirmNewPassword">确认新密码</label>
+          <input
+            type="password"
+            id="confirmNewPassword"
+            v-model="confirmPassword"
+            required
+            placeholder="请确认新密码"
+          />
+        </div>
         <button type="submit" class="btn-primary">重置密码</button>
         <p class="toggle-text">
           <span @click="resetAuthFlow">返回登录</span>
@@ -243,6 +278,7 @@ const isResetPassword = ref(false)
 const loginType = ref('password')
 const authStore = useAuthStore()
 const password = ref('')
+const confirmPassword = ref('')
 const isSendingCode = ref(false)
 const countdown = ref(60)
 let countdownTimer = null
@@ -251,6 +287,7 @@ const toggleMode = () => {
   isLogin.value = !isLogin.value
   authStore.resetForm()
   password.value = ''
+  confirmPassword.value = ''
 }
 
 const resetAuthFlow = () => {
@@ -261,6 +298,7 @@ const resetAuthFlow = () => {
   loginType.value = 'password'
   authStore.resetForm()
   password.value = ''
+  confirmPassword.value = ''
 }
 
 const getTitle = () => {
@@ -276,8 +314,14 @@ const sendRegisterCode = async () => {
     if (isSendingCode.value) return
     
     // 简单验证表单
-    if (!authStore.form.username || !authStore.form.email || !password.value) {
-      alert('请先填写用户名、邮箱和密码')
+    if (!authStore.form.username || !authStore.form.email || !password.value || !confirmPassword.value) {
+      alert('请先填写用户名、邮箱、密码和确认密码')
+      return
+    }
+    
+    // 验证密码一致性
+    if (password.value !== confirmPassword.value) {
+      alert('两次输入的密码不一致')
       return
     }
     
@@ -291,7 +335,8 @@ const sendRegisterCode = async () => {
     await axios.post('/api/auth/register/send-code', {
       username: authStore.form.username,
       email: authStore.form.email,
-      password: hashedPassword
+      password: hashedPassword,
+      confirm_password: hashedPassword
     })
     
     alert('验证码发送成功，请注意查收')
@@ -386,6 +431,7 @@ const handleRegister = async () => {
     // 注册成功后清空表单
     authStore.resetForm()
     password.value = ''
+    confirmPassword.value = ''
     router.push('/tools')
   } catch (error) {
     alert(error.response?.data?.detail || '注册失败')
@@ -445,28 +491,37 @@ const handleEmailVerification = async () => {
 // 处理忘记密码
 const handleForgotPassword = async () => {
   try {
-    await axios.post('/api/auth/forgot-password', {
-      email: authStore.form.email
+    // 调用验证码验证API
+    const response = await axios.post('/api/auth/forgot-password/verify', {
+      email: authStore.form.email,
+      code: authStore.form.verificationCode
     })
     
-    alert('重置密码验证码发送成功，请注意查收')
+    alert('验证码验证成功，请设置新密码')
     isForgotPassword.value = false
     isResetPassword.value = true
   } catch (error) {
-    alert(error.response?.data?.detail || '发送验证码失败')
+    alert(error.response?.data?.detail || '验证码验证失败')
   }
 }
 
 // 处理重置密码
 const handleResetPassword = async () => {
   try {
+    // 验证密码一致性
+    if (authStore.form.newPassword !== confirmPassword.value) {
+      alert('两次输入的新密码不一致')
+      return
+    }
+    
     // 使用SHA-256对新密码进行哈希处理
     const hashedPassword = sha256(authStore.form.newPassword).toString(encHex)
     
     await axios.post('/api/auth/reset-password', {
       email: authStore.form.email,
       code: authStore.form.verificationCode,
-      new_password: hashedPassword
+      new_password: hashedPassword,
+      confirm_password: hashedPassword
     })
     
     alert('密码重置成功，请登录')

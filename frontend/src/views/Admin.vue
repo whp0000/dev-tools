@@ -5,6 +5,7 @@
     <div class="admin-menu">
       <button @click="activeTab = 'users'" :class="{ active: activeTab === 'users' }">用户管理</button>
       <button @click="activeTab = 'login-records'" :class="{ active: activeTab === 'login-records' }">登录记录</button>
+      <button @click="activeTab = 'register-records'" :class="{ active: activeTab === 'register-records' }">注册记录</button>
       <button @click="activeTab = 'tool-usage'" :class="{ active: activeTab === 'tool-usage' }">工具使用记录</button>
     </div>
 
@@ -69,6 +70,42 @@
         </table>
       </div>
 
+      <!-- 注册记录 -->
+      <div v-if="activeTab === 'register-records'" class="tab-content">
+        <h2>注册记录</h2>
+        <div class="filter-section">
+          <input type="text" v-model="usernameFilter" placeholder="按用户名过滤">
+          <input type="text" v-model="emailFilter" placeholder="按邮箱过滤">
+          <button @click="fetchRegisterRecords">搜索</button>
+        </div>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>用户名</th>
+              <th>邮箱</th>
+              <th>注册时间</th>
+              <th>IP地址</th>
+              <th>注册状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="record in registerRecords" :key="record.id">
+              <td>{{ record.id }}</td>
+              <td>{{ record.username }}</td>
+              <td>{{ record.email }}</td>
+              <td>{{ formatDate(record.register_time) }}</td>
+              <td>{{ record.ip_address }}</td>
+              <td>
+                <span :class="record.register_status === 'success' ? 'status-success' : 'status-failed'">
+                  {{ record.register_status === 'success' ? '成功' : '失败' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- 工具使用记录 -->
       <div v-if="activeTab === 'tool-usage'" class="tab-content">
         <h2>工具使用记录</h2>
@@ -114,9 +151,11 @@ export default {
     const activeTab = ref('users')
     const users = ref([])
     const loginRecords = ref([])
+    const registerRecords = ref([])
     const toolUsage = ref([])
     const usernameFilter = ref('')
     const toolNameFilter = ref('')
+    const emailFilter = ref('')
 
     // 格式化日期
     const formatDate = (dateString) => {
@@ -195,6 +234,33 @@ export default {
       }
     }
 
+    // 获取注册记录
+    const fetchRegisterRecords = async () => {
+      try {
+        let url = 'http://localhost:8000/admin/register-records'
+        if (usernameFilter.value) {
+          url = `http://localhost:8000/admin/users/${usernameFilter.value}/register-records`
+        } else if (emailFilter.value) {
+          url = `http://localhost:8000/admin/emails/${emailFilter.value}/register-records`
+        }
+        
+        const response = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        })
+        
+        if (response.ok) {
+          registerRecords.value = await response.json()
+        } else {
+          throw new Error('Failed to fetch register records')
+        }
+      } catch (error) {
+        console.error('Error fetching register records:', error)
+        alert('获取注册记录失败')
+      }
+    }
+
     // 查看用户详情
     const viewUserDetails = (user) => {
       // 可以跳转到用户详情页，这里暂时只显示登录记录
@@ -208,6 +274,7 @@ export default {
       // 检查是否为管理员
       fetchUsers()
       fetchLoginRecords()
+      fetchRegisterRecords()
       fetchToolUsage()
     })
 
@@ -215,12 +282,15 @@ export default {
       activeTab,
       users,
       loginRecords,
+      registerRecords,
       toolUsage,
       usernameFilter,
+      emailFilter,
       toolNameFilter,
       formatDate,
       fetchUsers,
       fetchLoginRecords,
+      fetchRegisterRecords,
       fetchToolUsage,
       viewUserDetails
     }
