@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import settings
-from app.routes import auth_router, work_records_router, tools_router
+from app.routes import auth_router, work_records_router, tools_router, admin_router
 from app.db.database import engine
 from app.models import models
 
@@ -28,6 +28,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(work_records_router)
 app.include_router(tools_router)
+app.include_router(admin_router)
 
 # 根路由
 @app.get("/")

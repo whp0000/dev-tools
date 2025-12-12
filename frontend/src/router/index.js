@@ -3,6 +3,7 @@ import Auth from '../views/Auth.vue'
 import Tools from '../views/Tools.vue'
 import WorkRecord from '../views/WorkRecord.vue'
 import ComingSoon from '../views/ComingSoon.vue'
+import Admin from '../views/Admin.vue'
 
 const routes = [
   {
@@ -30,6 +31,12 @@ const routes = [
     path: '/tool/coming-soon',
     name: 'ComingSoon',
     component: ComingSoon,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: Admin,
     meta: { requiresAuth: true }
   }
 ]

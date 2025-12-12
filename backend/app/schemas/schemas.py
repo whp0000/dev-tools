@@ -11,6 +11,7 @@ class UserCreate(UserBase):
 
 class User(UserBase):
     id: int
+    is_admin: bool
     created_at: datetime
     
     class Config:
@@ -51,3 +52,37 @@ class Tool(BaseModel):
     name: str
     author: str
     status: str
+
+# 工具使用记录相关
+class ToolUsageBase(BaseModel):
+    user_id: str
+    tool_name: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+
+class ToolUsageCreate(ToolUsageBase):
+    pass
+
+class ToolUsage(ToolUsageBase):
+    id: int
+    usage_time: datetime
+    
+    class Config:
+        from_attributes = True
+
+# 登录记录相关
+class LoginRecordBase(BaseModel):
+    user_id: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    login_status: str = "success"
+
+class LoginRecordCreate(LoginRecordBase):
+    pass
+
+class LoginRecord(LoginRecordBase):
+    id: int
+    login_time: datetime
+    
+    class Config:
+        from_attributes = True

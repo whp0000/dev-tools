@@ -38,6 +38,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useAuthStore } from '../stores/authStore'
+import sha256 from 'crypto-js/sha256'
+import encHex from 'crypto-js/enc-hex'
 
 const router = useRouter()
 const isLogin = ref(true)
@@ -50,10 +52,13 @@ const toggleMode = () => {
 
 const handleSubmit = async () => {
   try {
+    // 使用SHA-256对密码进行哈希处理
+    const hashedPassword = sha256(password.value).toString(encHex)
+    
     const url = isLogin.value ? '/api/auth/login' : '/api/auth/register'
     const response = await axios.post(url, {
       username: authStore.form.username,
-      password: password.value
+      password: hashedPassword
     })
     localStorage.setItem('token', response.data.access_token)
     // 登录成功后清空本地密码

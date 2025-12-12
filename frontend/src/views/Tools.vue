@@ -11,6 +11,7 @@
     </div>
     <!-- 右键菜单 -->
     <div ref="contextmenu" class="context-menu" v-show="menuVisible" :style="menuStyle">
+      <div class="menu-item" @click="goToAdmin" v-if="isAdmin">后台管理</div>
       <div class="menu-item" @click="logout">退出登录</div>
     </div>
     <div class="tools-grid">
@@ -42,6 +43,7 @@ const contextmenu = ref(null)
 const authStore = useAuthStore()
 const menuVisible = ref(false)
 const menuStyle = ref({})
+const isAdmin = ref(false) // 管理员标识
 
 onMounted(async () => {
   try {
@@ -56,6 +58,18 @@ onMounted(async () => {
       { id: 3, name: '待开发', author: '', status: 'pending' },
       { id: 4, name: '待开发', author: '', status: 'pending' }
     ]
+  }
+  
+  // 检查是否为管理员
+  try {
+    const response = await axios.get('http://localhost:8000/auth/me', {
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      }
+    })
+    isAdmin.value = response.data.is_admin
+  } catch (error) {
+    console.error('Failed to fetch user info:', error)
   }
 })
 
@@ -83,6 +97,13 @@ const showContextMenu = (event) => {
 const hideContextMenu = () => {
   menuVisible.value = false
   document.removeEventListener('click', hideContextMenu)
+}
+
+// 跳转到后台管理
+const goToAdmin = () => {
+  router.push('/admin')
+  // 关闭菜单
+  hideContextMenu()
 }
 
 // 退出登录

@@ -8,10 +8,12 @@ pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 # 密码验证
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    # 前端已经使用SHA-256进行了哈希，所以直接用哈希值验证
     return pwd_context.verify(plain_password, hashed_password)
 
 # 获取密码哈希
 def get_password_hash(password: str) -> str:
+    # 前端已经使用SHA-256进行了哈希，所以直接对哈希值进行二次哈希
     # bcrypt限制密码长度为72字节
     truncated_password = password[:72]
     return pwd_context.hash(truncated_password)
