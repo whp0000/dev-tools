@@ -23,9 +23,9 @@ def read_work_records(
     request: Request,
     date: str,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    record = get_work_records_by_date(db, date, current_user)
+    record = get_work_records_by_date(db, date, current_user.id)
     if not record:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -34,7 +34,7 @@ def read_work_records(
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")
@@ -51,13 +51,13 @@ def read_work_records_by_month(
     year: int,
     month: int,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    records = get_work_records_by_month(db, year, month, current_user)
+    records = get_work_records_by_month(db, year, month, current_user.id)
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")
@@ -73,9 +73,9 @@ def read_work_record(
     request: Request,
     record_id: int,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    record = get_work_record(db, record_id, current_user)
+    record = get_work_record(db, record_id, current_user.id)
     if not record:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -84,7 +84,7 @@ def read_work_record(
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")
@@ -100,13 +100,13 @@ def create_work_record_route(
     request: Request,
     record: WorkRecordCreate,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    created_record = create_work_record(db, record, current_user)
+    created_record = create_work_record(db, record, current_user.id)
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")
@@ -123,9 +123,9 @@ def update_work_record_route(
     record_id: int,
     record: WorkRecordUpdate,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    db_record = update_work_record(db, record_id, record, current_user)
+    db_record = update_work_record(db, record_id, record, current_user.id)
     if not db_record:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -134,7 +134,7 @@ def update_work_record_route(
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")
@@ -150,9 +150,9 @@ def delete_work_record_route(
     request: Request,
     record_id: int,
     db: Session = Depends(get_db),
-    current_user: str = Depends(get_current_user)
+    current_user = Depends(get_current_user)
 ):
-    success = delete_work_record(db, record_id, current_user)
+    success = delete_work_record(db, record_id, current_user.id)
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -161,7 +161,7 @@ def delete_work_record_route(
     
     # 记录工具使用情况
     tool_usage = ToolUsage(
-        user_id=current_user,
+        user_id=current_user.id,
         tool_name="工作记录",
         ip_address=request.client.host if request.client else "unknown",
         user_agent=request.headers.get("user-agent", "unknown")

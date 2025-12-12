@@ -9,6 +9,7 @@ pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 # 密码验证
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     # 前端已经使用SHA-256进行了哈希，所以直接用哈希值验证
+    # 注意：pbkdf2_sha256的verify方法会自动处理内部的哈希逻辑
     return pwd_context.verify(plain_password, hashed_password)
 
 # 获取密码哈希

@@ -1,20 +1,24 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from datetime import timedelta
+from datetime import timedelta, datetime
 
-from app.auth.crud import get_user_by_username, create_user
+from app.auth.crud import get_user_by_username, create_user, get_user_by_email, update_user_verification_code, verify_user_email
 from app.auth.utils import verify_password, create_access_token, verify_token
-from app.schemas.schemas import UserCreate, Token, LoginRecordCreate, User as UserSchema
+from app.auth.email_utils import generate_verification_code, send_verification_email, is_code_expired
+from app.schemas.schemas import (
+    UserCreate, UserLogin, Token, LoginRecordCreate, User as UserSchema,
+    VerificationCodeRequest, VerificationCodeVerify, EmailLogin, PasswordResetRequest, PasswordReset
+)
 from app.db.database import get_db
 from app.config.settings import settings
-from app.models.models import LoginRecord
+from app.models.models import LoginRecord, User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 oauth2_scheme = HTTPBearer()
 
-@router.post("/register", response_model=Token)
-def register(user: UserCreate, db: Session = Depends(get_db)):
+@router.post("/register/send-code")
+def register_send_code(user: UserCreate, db: Session = Depends(get_db)):
     # 检查用户名是否已存在
     existing_user = get_user_by_username(db, username=user.username)
     if existing_user:
@@ -23,15 +27,129 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
             detail="Username already registered"
         )
     
+    # 检查邮箱是否已存在
+    existing_email = get_user_by_email(db, email=user.email)
+    if existing_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
+    
+    # 生成并发送验证码
+    verification_code = generate_verification_code()
+    
+    # 临时存储验证信息到Redis或其他缓存中，这里简化处理，使用内存缓存
+    # 注意：实际生产环境应该使用Redis等持久化缓存
+    from app.auth import verification_cache
+    verification_cache[f"register:{user.email}"] = {
+        "username": user.username,
+        "password": user.password,
+        "code": verification_code,
+        "created_at": datetime.now()
+    }
+    
+    send_verification_email(user.email, verification_code, "注册验证")
+    
+    return {"detail": "Verification code sent successfully."}
+
+@router.post("/register/verify")
+def register_verify(request: VerificationCodeVerify, db: Session = Depends(get_db)):
+    from app.auth import verification_cache
+    
+    # 检查缓存中的验证信息
+    cache_key = f"register:{request.email}"
+    if cache_key not in verification_cache:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code not found or expired"
+        )
+    
+    verify_data = verification_cache[cache_key]
+    
+    # 检查验证码是否过期
+    if is_code_expired(verify_data["created_at"]):
+        del verification_cache[cache_key]
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code expired"
+        )
+    
+    # 检查验证码是否正确
+    if verify_data["code"] != request.code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+    
     # 创建新用户
-    create_user(db, user=user)
+    user_create = UserCreate(
+        username=verify_data["username"],
+        email=request.email,
+        password=verify_data["password"]
+    )
+    
+    db_user = create_user(db, user=user_create)
+    
+    # 验证邮箱
+    verify_user_email(db, db_user.id)
+    
+    # 清除缓存
+    del verification_cache[cache_key]
     
     # 创建访问令牌
-    access_token = create_access_token(data={"sub": user.username})
+    access_token = create_access_token(data={"sub": db_user.username})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@router.post("/send-verification-code")
+def send_verification_code(request: VerificationCodeRequest, db: Session = Depends(get_db)):
+    # 查找用户
+    db_user = get_user_by_email(db, email=request.email)
+    if not db_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # 生成并发送验证码
+    verification_code = generate_verification_code()
+    update_user_verification_code(db, db_user.id, verification_code)
+    send_verification_email(db_user.email, verification_code, "验证码")
+    
+    return {"detail": "Verification code sent successfully."}
+
+@router.post("/verify-email")
+def verify_email(request: VerificationCodeVerify, db: Session = Depends(get_db)):
+    # 查找用户
+    db_user = get_user_by_email(db, email=request.email)
+    if not db_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # 检查验证码是否有效
+    if not db_user.verification_code or db_user.verification_code != request.code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+    
+    # 检查验证码是否过期
+    if not db_user.verification_code_created_at or is_code_expired(db_user.verification_code_created_at):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code expired"
+        )
+    
+    # 验证邮箱
+    verify_user_email(db, db_user.id)
+    
+    # 创建访问令牌
+    access_token = create_access_token(data={"sub": db_user.username})
     return {"access_token": access_token, "token_type": "bearer"}
 
 @router.post("/login", response_model=Token)
-def login(request: Request, user: UserCreate, db: Session = Depends(get_db)):
+def login(request: Request, user: UserLogin, db: Session = Depends(get_db)):
     # 获取IP地址和用户代理
     ip_address = request.client.host if request.client else "unknown"
     user_agent = request.headers.get("user-agent", "unknown")
@@ -44,8 +162,9 @@ def login(request: Request, user: UserCreate, db: Session = Depends(get_db)):
     if not db_user or not verify_password(user.password, db_user.password_hash):
         login_status = "failed"
         # 记录失败的登录尝试
+        # 失败时使用0作为user_id或其他标识符
         login_record = LoginRecord(
-            user_id=user.username,
+            user_id=0,
             ip_address=ip_address,
             user_agent=user_agent,
             login_status=login_status
@@ -61,7 +180,89 @@ def login(request: Request, user: UserCreate, db: Session = Depends(get_db)):
     
     # 记录成功的登录尝试
     login_record = LoginRecord(
-        user_id=db_user.username,
+        user_id=db_user.id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        login_status=login_status
+    )
+    db.add(login_record)
+    db.commit()
+    
+    # 创建访问令牌
+    access_token = create_access_token(data={"sub": db_user.username})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@router.post("/login/email", response_model=Token)
+def login_with_email(request: Request, user: EmailLogin, db: Session = Depends(get_db)):
+    # 获取IP地址和用户代理
+    ip_address = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "unknown")
+    
+    # 查找用户
+    db_user = get_user_by_email(db, email=user.email)
+    
+    # 记录登录尝试
+    login_status = "success"
+    if not db_user:
+        login_status = "failed"
+        # 记录失败的登录尝试
+        # 失败时使用0作为user_id或其他标识符
+        login_record = LoginRecord(
+            user_id=0,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            login_status=login_status
+        )
+        db.add(login_record)
+        db.commit()
+        
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # 检查验证码是否有效
+    if not db_user.verification_code or db_user.verification_code != user.code:
+        login_status = "failed"
+        # 记录失败的登录尝试
+        login_record = LoginRecord(
+            user_id=db_user.id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            login_status=login_status
+        )
+        db.add(login_record)
+        db.commit()
+        
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid verification code",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # 检查验证码是否过期
+    if not db_user.verification_code_created_at or is_code_expired(db_user.verification_code_created_at):
+        login_status = "failed"
+        # 记录失败的登录尝试
+        login_record = LoginRecord(
+            user_id=db_user.id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            login_status=login_status
+        )
+        db.add(login_record)
+        db.commit()
+        
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Verification code expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # 记录成功的登录尝试
+    login_record = LoginRecord(
+        user_id=db_user.id,
         ip_address=ip_address,
         user_agent=user_agent,
         login_status=login_status
@@ -74,21 +275,63 @@ def login(request: Request, user: UserCreate, db: Session = Depends(get_db)):
     return {"access_token": access_token, "token_type": "bearer"}
 
 # 获取当前用户
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme)):
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    return verify_token(credentials.credentials, credentials_exception)
+    username = verify_token(credentials.credentials, credentials_exception)
+    db_user = get_user_by_username(db, username=username)
+    if not db_user:
+        raise credentials_exception
+    return db_user
 
 # 获取当前用户信息
 @router.get("/me", response_model=UserSchema)
-def get_me(db: Session = Depends(get_db), current_user: str = Depends(get_current_user)):
-    db_user = get_user_by_username(db, username=current_user)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+@router.post("/forgot-password")
+def forgot_password(request: PasswordResetRequest, db: Session = Depends(get_db)):
+    # 查找用户
+    db_user = get_user_by_email(db, email=request.email)
+    if not db_user:
+        # 为了安全，不泄露用户是否存在
+        return {"detail": "If the email exists, a password reset code will be sent."}
+    
+    # 生成并发送密码重置验证码
+    reset_code = generate_verification_code()
+    update_password_reset_code(db, db_user.id, reset_code)
+    send_verification_email(db_user.email, reset_code, "密码重置验证")
+    
+    return {"detail": "If the email exists, a password reset code will be sent."}
+
+@router.post("/reset-password")
+def reset_password(request: PasswordReset, db: Session = Depends(get_db)):
+    # 查找用户
+    db_user = get_user_by_email(db, email=request.email)
     if not db_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
-    return db_user
+    
+    # 检查重置码是否有效
+    if not db_user.password_reset_code or db_user.password_reset_code != request.code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid password reset code"
+        )
+    
+    # 检查重置码是否过期
+    if not db_user.password_reset_code_created_at or is_code_expired(db_user.password_reset_code_created_at):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset code expired"
+        )
+    
+    # 更新密码
+    update_user_password(db, db_user.id, request.new_password)
+    
+    return {"detail": "Password reset successfully."}

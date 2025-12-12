@@ -8,6 +8,12 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     username = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    email_verified = Column(Boolean, default=False, nullable=False)
+    verification_code = Column(String(255), nullable=True)
+    verification_code_created_at = Column(TIMESTAMP(timezone=True), nullable=True)
+    password_reset_code = Column(String(255), nullable=True)
+    password_reset_code_created_at = Column(TIMESTAMP(timezone=True), nullable=True)
     is_admin = Column(Boolean, default=False, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
 
@@ -15,7 +21,7 @@ class WorkRecord(Base):
     __tablename__ = "work_records"
     
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    user_id = Column(String(255), nullable=False, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
     date = Column(String(10), nullable=False, index=True)
     content = Column(Text, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
@@ -30,7 +36,7 @@ class ToolUsage(Base):
     __tablename__ = "tool_usage"
     
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    user_id = Column(String(255), nullable=False, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
     tool_name = Column(String(255), nullable=False, index=True)
     usage_time = Column(TIMESTAMP(timezone=True), server_default=func.now())
     ip_address = Column(String(255), nullable=True)
@@ -40,7 +46,7 @@ class LoginRecord(Base):
     __tablename__ = "login_records"
     
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    user_id = Column(String(255), nullable=False, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
     login_time = Column(TIMESTAMP(timezone=True), server_default=func.now())
     ip_address = Column(String(255), nullable=True)
     user_agent = Column(String(512), nullable=True)

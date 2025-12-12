@@ -71,7 +71,15 @@ async def get_user_login_records(
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(LoginRecord).filter(LoginRecord.user_id == username).order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
+    # 先根据用户名查询用户
+    user = get_user_by_username(db, username=username)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    # 使用用户ID过滤登录记录
+    return db.query(LoginRecord).filter(LoginRecord.user_id == user.id).order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
 
 # 获取特定用户的工具使用记录
 @router.get("/users/{username}/tool-usage", response_model=list[ToolUsageSchema])
@@ -82,7 +90,15 @@ async def get_user_tool_usage(
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(ToolUsage).filter(ToolUsage.user_id == username).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    # 先根据用户名查询用户
+    user = get_user_by_username(db, username=username)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    # 使用用户ID过滤工具使用记录
+    return db.query(ToolUsage).filter(ToolUsage.user_id == user.id).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
 
 # 获取特定工具的使用记录
 @router.get("/tools/{tool_name}/usage", response_model=list[ToolUsageSchema])

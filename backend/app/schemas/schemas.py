@@ -5,19 +5,48 @@ from typing import Optional
 # 用户相关
 class UserBase(BaseModel):
     username: str
+    email: Optional[str] = None
 
 class UserCreate(UserBase):
     password: str
+    email: str  # 注册时必须提供邮箱
 
 class User(UserBase):
     id: int
     is_admin: bool
+    email_verified: bool
     created_at: datetime
     
     class Config:
         from_attributes = True
 
+# 验证码相关
+class VerificationCodeRequest(BaseModel):
+    email: str
+
+class VerificationCodeVerify(BaseModel):
+    email: str
+    code: str
+
+# 邮箱登录相关
+class EmailLogin(BaseModel):
+    email: str
+    code: str
+
+# 密码重置相关
+class PasswordResetRequest(BaseModel):
+    email: str
+
+class PasswordReset(BaseModel):
+    email: str
+    code: str
+    new_password: str
+
 # 认证相关
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -39,7 +68,7 @@ class WorkRecordUpdate(BaseModel):
 
 class WorkRecord(WorkRecordBase):
     id: int
-    user_id: str
+    user_id: int
     created_at: datetime
     updated_at: datetime
     
@@ -55,7 +84,7 @@ class Tool(BaseModel):
 
 # 工具使用记录相关
 class ToolUsageBase(BaseModel):
-    user_id: str
+    user_id: int
     tool_name: str
     ip_address: Optional[str] = None
     user_agent: Optional[str] = None
@@ -72,7 +101,7 @@ class ToolUsage(ToolUsageBase):
 
 # 登录记录相关
 class LoginRecordBase(BaseModel):
-    user_id: str
+    user_id: int
     ip_address: Optional[str] = None
     user_agent: Optional[str] = None
     login_status: str = "success"

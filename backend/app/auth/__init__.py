@@ -1,14 +1,3 @@
-from app.auth.routes import router as auth_router, get_current_user
-from app.auth.crud import get_user_by_username, create_user
-from app.auth.utils import verify_password, get_password_hash, create_access_token, verify_token
-
-__all__ = [
-    "auth_router",
-    "get_current_user",
-    "get_user_by_username",
-    "create_user",
-    "verify_password",
-    "get_password_hash",
-    "create_access_token",
-    "verify_token"
-]
+# 验证缓存，用于存储注册过程中的验证码和用户信息
+# 注意：实际生产环境应该使用Redis等持久化缓存
+verification_cache = {}

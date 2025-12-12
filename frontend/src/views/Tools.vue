@@ -6,7 +6,7 @@
           <el-avatar :size="32">
             <span class="el-icon-user"></span>
           </el-avatar>
-          <span class="username">{{ authStore.form.username }}</span>
+          <span class="username">{{ authStore.currentUser ? authStore.currentUser.username : '未知用户' }}</span>
         </div>
     </div>
     <!-- 右键菜单 -->
@@ -60,14 +60,10 @@ onMounted(async () => {
     ]
   }
   
-  // 检查是否为管理员
+  // 获取当前用户信息
   try {
-    const response = await axios.get('http://localhost:8000/auth/me', {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
-      }
-    })
-    isAdmin.value = response.data.is_admin
+    await authStore.fetchCurrentUser()
+    isAdmin.value = authStore.currentUser?.is_admin || false
   } catch (error) {
     console.error('Failed to fetch user info:', error)
   }
@@ -108,9 +104,11 @@ const goToAdmin = () => {
 
 // 退出登录
 const logout = () => {
-  // 清除本地存储的token并重置表单
+  // 清除本地存储的token
   localStorage.removeItem('token')
+  // 重置表单和当前用户信息
   authStore.resetForm()
+  authStore.currentUser = null
   // 跳转到登录页或首页
   router.push('/')
   // 关闭菜单

@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     # CORS配置
     CORS_ORIGINS: list = ["*"]
     
+    # 邮箱配置
+    SMTP_HOST: str = "smtp.163.com"
+    SMTP_PORT: int = 465
+    SMTP_USERNAME: str = "whping00@163.com"
+    SMTP_PASSWORD: str = "HLS43PNuB9fmUF9h"
+    SMTP_FROM_EMAIL: str = "whping00@163.com"
+    
+    # 验证码配置
+    VERIFICATION_CODE_EXPIRE_MINUTES: int = 5
+    
     @property
     def DATABASE_URL(self) -> str:
         return f"mysql+pymysql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}?charset=utf8mb4"

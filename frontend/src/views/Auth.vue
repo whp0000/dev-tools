@@ -1,8 +1,10 @@
 <template>
   <div class="auth-container">
     <div class="auth-card">
-      <h2>{{ isLogin ? '登录' : '注册' }}</h2>
-      <form @submit.prevent="handleSubmit">
+      <h2>{{ getTitle() }}</h2>
+      
+      <!-- 注册表单 -->
+      <form v-if="!isLogin && !isEmailVerification && !isForgotPassword && !isResetPassword" @submit.prevent="handleRegister">
         <div class="form-group">
           <label for="username">用户名</label>
           <input
@@ -11,6 +13,16 @@
             v-model="authStore.form.username"
             required
             placeholder="请输入用户名"
+          />
+        </div>
+        <div class="form-group">
+          <label for="email">邮箱</label>
+          <input
+            type="email"
+            id="email"
+            v-model="authStore.form.email"
+            required
+            placeholder="请输入邮箱"
           />
         </div>
         <div class="form-group">
@@ -23,10 +35,192 @@
             placeholder="请输入密码"
           />
         </div>
-        <button type="submit" class="btn-primary">{{ isLogin ? '登录' : '注册' }}</button>
+        <div class="form-group verification-code-group">
+          <div>
+            <label for="verificationCode">验证码</label>
+            <input
+              type="text"
+              id="verificationCode"
+              v-model="authStore.form.verificationCode"
+              required
+              placeholder="请输入验证码"
+            />
+          </div>
+          <button type="button" class="btn-send-code" :disabled="isSendingCode" @click="sendRegisterCode">
+            {{ isSendingCode ? `${countdown}s后重新发送` : '发送验证码' }}
+          </button>
+        </div>
+        <button type="submit" class="btn-primary">注册</button>
         <p class="toggle-text">
-          {{ isLogin ? '还没有账号？' : '已有账号？' }}
-          <span @click="toggleMode">{{ isLogin ? '去注册' : '去登录' }}</span>
+          已有账号？
+          <span @click="toggleMode">去登录</span>
+        </p>
+      </form>
+      
+      <!-- 登录表单 -->
+      <form v-else-if="isLogin && !isEmailVerification && !isForgotPassword && !isResetPassword" @submit.prevent="handleLogin">
+        <div class="form-group">
+          <label for="login-type">登录方式</label>
+          <div class="login-type-switch">
+            <button type="button" class="login-type-btn" :class="{ active: loginType === 'password' }" @click="loginType = 'password'">密码登录</button>
+            <button type="button" class="login-type-btn" :class="{ active: loginType === 'emailCode' }" @click="loginType = 'emailCode'">邮箱验证码登录</button>
+          </div>
+        </div>
+        
+        <!-- 密码登录 -->
+        <div v-if="loginType === 'password'">
+          <div class="form-group">
+            <label for="username">用户名</label>
+            <input
+              type="text"
+              id="username"
+              v-model="authStore.form.username"
+              required
+              placeholder="请输入用户名"
+            />
+          </div>
+          <div class="form-group">
+            <label for="password">密码</label>
+            <input
+              type="password"
+              id="password"
+              v-model="password"
+              required
+              placeholder="请输入密码"
+            />
+          </div>
+        </div>
+        
+        <!-- 邮箱验证码登录 -->
+        <div v-else>
+          <div class="form-group">
+            <label for="email">邮箱</label>
+            <input
+              type="email"
+              id="email"
+              v-model="authStore.form.email"
+              required
+              placeholder="请输入邮箱"
+            />
+          </div>
+          <div class="form-group verification-code-group">
+            <div>
+              <label for="verificationCode">验证码</label>
+              <input
+                type="text"
+                id="verificationCode"
+                v-model="authStore.form.verificationCode"
+                required
+                placeholder="请输入验证码"
+              />
+            </div>
+            <button type="button" class="btn-send-code" :disabled="isSendingCode" @click="sendVerificationCode">
+              {{ isSendingCode ? `${countdown}s后重新发送` : '发送验证码' }}
+            </button>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn-primary">登录</button>
+        <p class="toggle-text">
+          还没有账号？
+          <span @click="toggleMode">去注册</span>
+        </p>
+        <p class="toggle-text">
+          <span @click="isForgotPassword = true">忘记密码？</span>
+        </p>
+      </form>
+      
+      <!-- 邮箱验证表单 -->
+      <form v-if="isEmailVerification" @submit.prevent="handleEmailVerification">
+        <div class="form-group">
+          <label for="email">邮箱</label>
+          <input
+            type="email"
+            id="email"
+            v-model="authStore.form.email"
+            required
+            placeholder="请输入邮箱"
+          />
+        </div>
+        <div class="form-group verification-code-group">
+          <div>
+            <label for="verificationCode">验证码</label>
+            <input
+              type="text"
+              id="verificationCode"
+              v-model="authStore.form.verificationCode"
+              required
+              placeholder="请输入验证码"
+            />
+          </div>
+          <button type="button" class="btn-send-code" :disabled="isSendingCode" @click="sendVerificationCode">
+            {{ isSendingCode ? `${countdown}s后重新发送` : '发送验证码' }}
+          </button>
+        </div>
+        <button type="submit" class="btn-primary">验证邮箱</button>
+        <p class="toggle-text">
+          <span @click="resetAuthFlow">返回登录</span>
+        </p>
+      </form>
+      
+      <!-- 忘记密码表单 -->
+      <form v-if="isForgotPassword" @submit.prevent="handleForgotPassword">
+        <div class="form-group">
+          <label for="email">邮箱</label>
+          <input
+            type="email"
+            id="email"
+            v-model="authStore.form.email"
+            required
+            placeholder="请输入注册邮箱"
+          />
+        </div>
+        <button type="submit" class="btn-primary">发送重置密码验证码</button>
+        <p class="toggle-text">
+          <span @click="resetAuthFlow">返回登录</span>
+        </p>
+      </form>
+      
+      <!-- 重置密码表单 -->
+      <form v-if="isResetPassword" @submit.prevent="handleResetPassword">
+        <div class="form-group">
+          <label for="email">邮箱</label>
+          <input
+            type="email"
+            id="email"
+            v-model="authStore.form.email"
+            required
+            placeholder="请输入邮箱"
+          />
+        </div>
+        <div class="form-group verification-code-group">
+          <div>
+            <label for="verificationCode">验证码</label>
+            <input
+              type="text"
+              id="verificationCode"
+              v-model="authStore.form.verificationCode"
+              required
+              placeholder="请输入验证码"
+            />
+          </div>
+          <button type="button" class="btn-send-code" :disabled="isSendingCode" @click="sendResetPasswordCode">
+            {{ isSendingCode ? `${countdown}s后重新发送` : '发送验证码' }}
+          </button>
+        </div>
+        <div class="form-group">
+          <label for="newPassword">新密码</label>
+          <input
+            type="password"
+            id="newPassword"
+            v-model="authStore.form.newPassword"
+            required
+            placeholder="请输入新密码"
+          />
+        </div>
+        <button type="submit" class="btn-primary">重置密码</button>
+        <p class="toggle-text">
+          <span @click="resetAuthFlow">返回登录</span>
         </p>
       </form>
     </div>
@@ -34,7 +228,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useAuthStore } from '../stores/authStore'
@@ -43,29 +237,242 @@ import encHex from 'crypto-js/enc-hex'
 
 const router = useRouter()
 const isLogin = ref(true)
+const isEmailVerification = ref(false)
+const isForgotPassword = ref(false)
+const isResetPassword = ref(false)
+const loginType = ref('password')
 const authStore = useAuthStore()
 const password = ref('')
+const isSendingCode = ref(false)
+const countdown = ref(60)
+let countdownTimer = null
 
 const toggleMode = () => {
   isLogin.value = !isLogin.value
+  authStore.resetForm()
+  password.value = ''
 }
 
-const handleSubmit = async () => {
+const resetAuthFlow = () => {
+  isLogin.value = true
+  isEmailVerification.value = false
+  isForgotPassword.value = false
+  isResetPassword.value = false
+  loginType.value = 'password'
+  authStore.resetForm()
+  password.value = ''
+}
+
+const getTitle = () => {
+  if (isEmailVerification.value) return '邮箱验证'
+  if (isForgotPassword.value) return '忘记密码'
+  if (isResetPassword.value) return '重置密码'
+  return isLogin.value ? '登录' : '注册'
+}
+
+// 发送注册验证码
+const sendRegisterCode = async () => {
   try {
+    if (isSendingCode.value) return
+    
+    // 简单验证表单
+    if (!authStore.form.username || !authStore.form.email || !password.value) {
+      alert('请先填写用户名、邮箱和密码')
+      return
+    }
+    
+    isSendingCode.value = true
+    countdown.value = 60
+    
     // 使用SHA-256对密码进行哈希处理
     const hashedPassword = sha256(password.value).toString(encHex)
     
-    const url = isLogin.value ? '/api/auth/login' : '/api/auth/register'
-    const response = await axios.post(url, {
+    // 发送验证码请求
+    await axios.post('/api/auth/register/send-code', {
       username: authStore.form.username,
+      email: authStore.form.email,
       password: hashedPassword
     })
+    
+    alert('验证码发送成功，请注意查收')
+    
+    // 开始倒计时
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        isSendingCode.value = false
+        clearInterval(countdownTimer)
+      }
+    }, 1000)
+  } catch (error) {
+    alert(error.response?.data?.detail || '发送验证码失败')
+    isSendingCode.value = false
+  }
+}
+
+// 发送验证码
+const sendVerificationCode = async () => {
+  try {
+    if (isSendingCode.value) return
+    
+    isSendingCode.value = true
+    countdown.value = 60
+    
+    // 发送验证码请求
+    await axios.post('/api/auth/send-verification-code', {
+      email: authStore.form.email
+    })
+    
+    alert('验证码发送成功，请注意查收')
+    
+    // 开始倒计时
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        isSendingCode.value = false
+        clearInterval(countdownTimer)
+      }
+    }, 1000)
+  } catch (error) {
+    alert(error.response?.data?.detail || '发送验证码失败')
+    isSendingCode.value = false
+  }
+}
+
+// 发送重置密码验证码
+const sendResetPasswordCode = async () => {
+  try {
+    if (isSendingCode.value) return
+    
+    isSendingCode.value = true
+    countdown.value = 60
+    
+    // 发送重置密码验证码请求
+    await axios.post('/api/auth/forgot-password', {
+      email: authStore.form.email
+    })
+    
+    alert('重置密码验证码发送成功，请注意查收')
+    
+    // 开始倒计时
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        isSendingCode.value = false
+        clearInterval(countdownTimer)
+      }
+    }, 1000)
+  } catch (error) {
+    alert(error.response?.data?.detail || '发送验证码失败')
+    isSendingCode.value = false
+  }
+}
+
+// 处理注册
+const handleRegister = async () => {
+  try {
+    if (!authStore.form.verificationCode) {
+      alert('请输入验证码')
+      return
+    }
+    
+    // 调用注册验证API
+    const response = await axios.post('/api/auth/register/verify', {
+      email: authStore.form.email,
+      code: authStore.form.verificationCode
+    })
+    
     localStorage.setItem('token', response.data.access_token)
-    // 登录成功后清空本地密码
+    // 注册成功后清空表单
+    authStore.resetForm()
     password.value = ''
     router.push('/tools')
   } catch (error) {
-    alert(error.response?.data?.detail || '操作失败')
+    alert(error.response?.data?.detail || '注册失败')
+  }
+}
+
+// 处理登录
+const handleLogin = async () => {
+  try {
+    let response
+    
+    if (loginType.value === 'password') {
+      // 使用SHA-256对密码进行哈希处理
+      const hashedPassword = sha256(password.value).toString(encHex)
+      
+      response = await axios.post('/api/auth/login', {
+        username: authStore.form.username,
+        password: hashedPassword
+      })
+    } else {
+      // 邮箱验证码登录
+      response = await axios.post('/api/auth/login/email', {
+        email: authStore.form.email,
+        code: authStore.form.verificationCode
+      })
+    }
+    
+    localStorage.setItem('token', response.data.access_token)
+    // 登录成功后重置表单
+    authStore.resetForm()
+    password.value = ''
+    // 导航到工具页面
+    router.push('/tools')
+  } catch (error) {
+    alert(error.response?.data?.detail || '登录失败')
+  }
+}
+
+// 处理邮箱验证
+const handleEmailVerification = async () => {
+  try {
+    const response = await axios.post('/api/auth/verify-email', {
+      email: authStore.form.email,
+      code: authStore.form.verificationCode
+    })
+    
+    localStorage.setItem('token', response.data.access_token)
+    // 验证成功后清空表单
+    authStore.resetForm()
+    password.value = ''
+    router.push('/tools')
+  } catch (error) {
+    alert(error.response?.data?.detail || '验证失败')
+  }
+}
+
+// 处理忘记密码
+const handleForgotPassword = async () => {
+  try {
+    await axios.post('/api/auth/forgot-password', {
+      email: authStore.form.email
+    })
+    
+    alert('重置密码验证码发送成功，请注意查收')
+    isForgotPassword.value = false
+    isResetPassword.value = true
+  } catch (error) {
+    alert(error.response?.data?.detail || '发送验证码失败')
+  }
+}
+
+// 处理重置密码
+const handleResetPassword = async () => {
+  try {
+    // 使用SHA-256对新密码进行哈希处理
+    const hashedPassword = sha256(authStore.form.newPassword).toString(encHex)
+    
+    await axios.post('/api/auth/reset-password', {
+      email: authStore.form.email,
+      code: authStore.form.verificationCode,
+      new_password: hashedPassword
+    })
+    
+    alert('密码重置成功，请登录')
+    resetAuthFlow()
+  } catch (error) {
+    alert(error.response?.data?.detail || '重置密码失败')
   }
 }
 </script>
@@ -155,5 +562,59 @@ const handleSubmit = async () => {
 
 .toggle-text span:hover {
   text-decoration: underline;
+}
+
+/* 登录方式切换 */
+.login-type-switch {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.login-type-btn {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.login-type-btn.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: #667eea;
+}
+
+/* 验证码发送按钮 */
+.verification-code-group {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.verification-code-group > div {
+  flex: 1;
+}
+
+.btn-send-code {
+  padding: 12px 16px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  font-size: 14px;
+}
+
+.btn-send-code:hover:not(:disabled) {
+  background: #5a6fd8;
+}
+
+.btn-send-code:disabled {
+  background: #ccc;
+  cursor: not-allowed;
 }
 </style>
