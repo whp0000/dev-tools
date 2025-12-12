@@ -125,14 +125,14 @@ def register_verify(request: Request, verify_request: VerificationCodeVerify, db
             detail="Invalid verification code"
         )
     
-    # 创建新用户
-    user_create = UserCreate(
+    # 创建新用户，直接使用参数构造用户对象
+    # 因为在register_send_code中已经验证了密码一致性
+    db_user = create_user(db, user=UserCreate(
         username=verify_data["username"],
         email=verify_request.email,
-        password=verify_data["password"]
-    )
-    
-    db_user = create_user(db, user=user_create)
+        password=verify_data["password"],
+        confirm_password=verify_data["password"]  # 再次使用相同密码，因为已经验证过
+    ))
     
     # 验证邮箱
     verify_user_email(db, db_user.id)
@@ -347,6 +347,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_
 @router.get("/me", response_model=UserSchema)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
 
 @router.post("/forgot-password")
 def forgot_password(request: PasswordResetRequest, db: Session = Depends(get_db)):
