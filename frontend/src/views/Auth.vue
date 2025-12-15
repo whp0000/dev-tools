@@ -1,6 +1,7 @@
 <template>
   <div class="auth-container">
     <div class="auth-card">
+      <h1>开发者工具</h1>
       <h2>{{ getTitle() }}</h2>
       
       <!-- 注册表单 -->
@@ -548,6 +549,14 @@ const handleResetPassword = async () => {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
+}
+
+.auth-card h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #667eea;
+  font-size: 50px;
+  font-weight: 700;
 }
 
 .auth-card h2 {

@@ -24,17 +24,36 @@ fi
 # 检查是否在Git仓库中
 if [ ! -d ".git" ]; then
     echo -e "${RED}错误：当前目录不是Git仓库！${NC}"
-    exit 1vim
+    exit 1
 fi
 
 # 忽略当前更改并拉取最新代码
 echo -e "${GREEN}1. 撤销当前更改并拉取最新代码...${NC}"
+
+# 备份未跟踪的update_application.sh文件（如果存在）
+if [ -f "update_application.sh" ] && ! git ls-files --error-unmatch update_application.sh > /dev/null 2>&1; then
+    echo -e "${YELLOW}   检测到未跟踪的update_application.sh文件，正在备份...${NC}"
+    mv update_application.sh update_application.sh.bak
+    echo -e "${GREEN}   ✓ 已备份为update_application.sh.bak${NC}"
+fi
+
 git reset --hard
 git checkout "${GIT_BRANCH}"
 git pull origin "${GIT_BRANCH}"
 if [ $? -ne 0 ]; then
     echo -e "${RED}错误：Git拉取失败！${NC}"
+    # 如果拉取失败且之前备份了文件，恢复备份
+    if [ -f "update_application.sh.bak" ]; then
+        mv update_application.sh.bak update_application.sh
+        echo -e "${YELLOW}   已恢复备份的update_application.sh文件${NC}"
+    fi
     exit 1
+fi
+
+# 如果拉取成功且之前备份了文件，删除备份
+if [ -f "update_application.sh.bak" ]; then
+    rm update_application.sh.bak
+    echo -e "${GREEN}   ✓ 已删除临时备份文件${NC}"
 fi
 
 # 从备份路径拷贝.env文件
@@ -63,12 +82,7 @@ fi
 # 检查是否需要重启服务
 echo -e "${GREEN}4. 更新完成！${NC}"
 echo -e "${YELLOW}   建议重启服务以应用更新：${NC}"
-systemctl restart whptools-backend.service
-if [ $? -eq 0 ]; then
-    echo -e "${GREEN}   ✓ 服务重启成功${NC}"
-else
-    echo -e "${RED}   ✗ 服务重启失败${NC}"
-fi
+echo -e "${YELLOW}   - 使用systemctl: systemctl restart whptools-backend.service${NC}"
 echo -e "${YELLOW}   - 或手动重启: bash ${BACKEND_DIR}/start_server.sh${NC}"
 
 echo -e "${GREEN}================================${NC}"
