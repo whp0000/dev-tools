@@ -1,0 +1,16 @@
+[Unit]
+Description=WHP Tools Backend Service
+After=network.target
+Requires=mysql.service
+
+[Service]
+Type=forking
+User=root
+WorkingDirectory=/path/to/backend
+ExecStart=/bin/bash /path/to/backend/start_server.sh
+ExecStop=/usr/bin/pkill -f "uvicorn main:app"
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
