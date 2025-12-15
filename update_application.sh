@@ -28,8 +28,8 @@ if [ ! -d ".git" ]; then
 fi
 
 # 忽略当前更改并拉取最新代码
-echo -e "${GREEN}1. 保存当前更改并拉取最新代码...${NC}"
-git stash push -m "临时保存更新前的更改" 2>/dev/null || true
+echo -e "${GREEN}1. 撤销当前更改并拉取最新代码...${NC}"
+git reset --hard
 git checkout "${GIT_BRANCH}"
 git pull origin "${GIT_BRANCH}"
 if [ $? -ne 0 ]; then
@@ -63,7 +63,12 @@ fi
 # 检查是否需要重启服务
 echo -e "${GREEN}4. 更新完成！${NC}"
 echo -e "${YELLOW}   建议重启服务以应用更新：${NC}"
-echo -e "${YELLOW}   - 使用systemctl: systemctl restart whptools-backend.service${NC}"
+systemctl restart whptools-backend.service
+if [ $? -eq 0 ]; then
+    echo -e "${GREEN}   ✓ 服务重启成功${NC}"
+else
+    echo -e "${RED}   ✗ 服务重启失败${NC}"
+fi
 echo -e "${YELLOW}   - 或手动重启: bash ${BACKEND_DIR}/start_server.sh${NC}"
 
 echo -e "${GREEN}================================${NC}"
