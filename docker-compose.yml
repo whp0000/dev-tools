@@ -32,6 +32,11 @@ services:
       - DB_PASSWORD=whptools-password
       - DB_NAME=devtools
       - SECRET_KEY=your-secret-key-change-this-in-production
+      - SMTP_HOST=smtp.163.com
+      - SMTP_PORT=465
+      - SMTP_USERNAME=whping00@163.com
+      - SMTP_PASSWORD=HLS43PNuB9fmUF9h
+      - SMTP_FROM_EMAIL=whping00@163.com
     ports:
       - "8000:8000"
     depends_on:
