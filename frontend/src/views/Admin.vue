@@ -166,7 +166,7 @@ export default {
     // 获取所有用户
     const fetchUsers = async () => {
       try {
-        const response = await fetch('http://localhost:8000/admin/users', {
+        const response = await fetch('/api/admin/users', {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
@@ -187,9 +187,9 @@ export default {
     // 获取登录记录
     const fetchLoginRecords = async () => {
       try {
-        let url = 'http://localhost:8000/admin/login-records'
+        let url = '/api/admin/login-records'
         if (usernameFilter.value) {
-          url = `http://localhost:8000/admin/users/${usernameFilter.value}/login-records`
+          url = `/api/admin/users/${usernameFilter.value}/login-records`
         }
         
         const response = await fetch(url, {
@@ -212,9 +212,9 @@ export default {
     // 获取工具使用记录
     const fetchToolUsage = async () => {
       try {
-        let url = 'http://localhost:8000/admin/tool-usage'
+        let url = '/api/admin/tool-usage'
         if (toolNameFilter.value) {
-          url = `http://localhost:8000/admin/tools/${toolNameFilter.value}/usage`
+          url = `/api/admin/tools/${toolNameFilter.value}/usage`
         }
         
         const response = await fetch(url, {
@@ -237,11 +237,11 @@ export default {
     // 获取注册记录
     const fetchRegisterRecords = async () => {
       try {
-        let url = 'http://localhost:8000/admin/register-records'
+        let url = '/api/admin/register-records'
         if (usernameFilter.value) {
-          url = `http://localhost:8000/admin/users/${usernameFilter.value}/register-records`
+          url = `/api/admin/users/${usernameFilter.value}/register-records`
         } else if (emailFilter.value) {
-          url = `http://localhost:8000/admin/emails/${emailFilter.value}/register-records`
+          url = `/api/admin/emails/${emailFilter.value}/register-records`
         }
         
         const response = await fetch(url, {

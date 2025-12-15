@@ -227,7 +227,6 @@ onMounted(() => {
 <style scoped>
 .work-record-container {
   width: 100%;
-  height: 100vh;
   margin: 0;
   padding: 20px;
   background: white;
@@ -235,6 +234,7 @@ onMounted(() => {
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
+  flex: 1;
 }
 
 /* 头部行布局 */

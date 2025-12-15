@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # 数据库服务
+  db:
+    image: mysql:8.0
+    container_name: whptools-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: your-root-password
+      MYSQL_DATABASE: devtools
+      MYSQL_USER: whptools-user
+      MYSQL_PASSWORD: whptools-password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - whptools-network
+
+  # 后端服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: whptools-backend
+    restart: unless-stopped
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=whptools-user
+      - DB_PASSWORD=whptools-password
+      - DB_NAME=devtools
+      - SECRET_KEY=your-secret-key-change-this-in-production
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    networks:
+      - whptools-network
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: whptools-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - whptools-network
+
+volumes:
+  mysql_data:
+
+networks:
+  whptools-network:
+    driver: bridge

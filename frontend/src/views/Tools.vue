@@ -118,9 +118,11 @@ const logout = () => {
 
 <style scoped>
 .tools-container {
-  max-width: 1200px;
+  width: 100vh;
   margin: 0 auto;
   padding: 40px 20px;
+  flex: 1;
+  overflow-y: auto;
 }
 
 .header {
@@ -183,6 +185,7 @@ const logout = () => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 30px;
+  min-height: 0;
 }
 
 .tool-card {
