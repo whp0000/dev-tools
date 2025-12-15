@@ -1,5 +1,10 @@
 
-cd backend ; venv\Scripts\Activate.ps1 ; fastapi dev main.py --port 8000
+cd backend ; venv\Scripts\Activate.ps1 ; fastapi dev main.py --port 9000
 cd frontend ; npm run dev
 
 数据库初始化 python -m app.db.init_db 
+
+前端打包
+npm install
+npm run build 
+后端打包

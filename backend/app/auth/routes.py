@@ -210,8 +210,16 @@ def login(request: Request, user: PasswordLogin, db: Session = Depends(get_db)):
     ip_address = request.client.host if request.client else "unknown"
     user_agent = request.headers.get("user-agent", "unknown")
     
-    # 查找用户
-    db_user = get_user_by_username(db, username=user.username)
+    # 查找用户 - 支持用户名或邮箱
+    import re
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    
+    if re.match(email_pattern, user.username):
+        # 如果是邮箱格式，通过邮箱查找用户
+        db_user = get_user_by_email(db, email=user.username)
+    else:
+        # 否则通过用户名查找用户
+        db_user = get_user_by_username(db, username=user.username)
     
     # 记录登录尝试
     login_status = "success"
@@ -230,7 +238,7 @@ def login(request: Request, user: PasswordLogin, db: Session = Depends(get_db)):
         
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+            detail="Incorrect username/email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     

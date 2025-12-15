@@ -1,0 +1,27 @@
+server {
+    listen 80;
+    server_name your-domain.com;  # 替换为您的域名
+
+    # 前端静态文件配置
+    location / {
+        root /path/to/frontend/dist;  # 替换为前端dist目录的绝对路径
+        index index.html index.htm;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 后端API代理配置
+    location /api {
+        proxy_pass http://127.0.0.1:8000;  # 后端服务地址
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        rewrite ^/api(.*)$ $1 break;  # 移除/api前缀
+    }
+
+    # 错误页面
+    error_page 500 502 503 504 /50x.html;
+    location = /50x.html {
+        root /usr/share/nginx/html;
+    }
+}

@@ -10,8 +10,8 @@ class Settings(BaseSettings):
     # 数据库配置
     DB_HOST: str = "127.0.0.1"
     DB_PORT: int = 3306
-    DB_USER: str = "root"
-    DB_PASSWORD: str = "Aa000000"
+    DB_USER: str = "whptools-user"
+    DB_PASSWORD: str = "whptools-password"
     DB_NAME: str = "devtools"
     
     # JWT配置

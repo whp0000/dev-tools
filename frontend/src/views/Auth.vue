@@ -80,13 +80,13 @@
         <!-- 密码登录 -->
         <div v-if="loginType === 'password'">
           <div class="form-group">
-            <label for="username">用户名</label>
+            <label for="username">用户名/邮箱</label>
             <input
               type="text"
               id="username"
               v-model="authStore.form.username"
               required
-              placeholder="请输入用户名"
+              placeholder="请输入用户名或邮箱"
             />
           </div>
           <div class="form-group">
@@ -624,22 +624,35 @@ const handleResetPassword = async () => {
   display: flex;
   gap: 10px;
   margin-top: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .login-type-btn {
   flex: 1;
-  padding: 10px;
-  border: 1px solid #ddd;
-  background: white;
-  border-radius: 8px;
+  padding: 12px 16px;
+  border: none;
+  background: #f8f9fa;
+  border-radius: 0;
   cursor: pointer;
   transition: all 0.3s ease;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6c757d;
+}
+
+.login-type-btn:hover {
+  background: #e9ecef;
+  color: #495057;
 }
 
 .login-type-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
   color: white;
-  border-color: #667eea;
+  font-weight: 600;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
 }
 
 /* 验证码发送按钮 */
