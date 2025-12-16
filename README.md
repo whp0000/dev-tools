@@ -1,7 +1,3 @@
-The project is a backend application written in Python using the FastAPI framework. It provides a set of tools and functionalities, including user authentication and work record management. Below is the README.md tailored for this project:
-
----
-
 # Dev Tools 全栈项目
 
 这是一个基于 FastAPI + Vue 3 的全栈项目，提供工具列表、用户认证和工作记录管理功能。
@@ -174,7 +170,3 @@ The project is a backend application written in Python using the FastAPI framewo
 ## 许可证
 
 本项目使用 MIT 许可证。
-
---- 
-
-以上内容为项目的基本描述和使用指南，具体实现细节可参考各模块源码。
