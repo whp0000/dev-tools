@@ -1,35 +1,50 @@
-# Dev Tools Backend
+# Dev Tools Full-Stack Project
 
-This is a backend project built with FastAPI, providing features such as a tool list, user authentication, and work record management.
+This is a full-stack project built with FastAPI + Vue 3, providing features such as a tool list, user authentication, and work record management.
 
 ## Project Structure
 
 ```
-backend/
-├── app/
-│   ├── auth/              # Modules related to user authentication
-│   ├── config/            # Configuration files
-│   ├── db/                # Database-related modules
-│   ├── models/            # Database models
-│   ├── routes/            # Route definitions
-│   └── schemas/           # Pydantic model definitions
-├── main.py                # Application entry point
-└── requirements.txt       # Dependency list
+├── backend/                 # Backend Service (FastAPI)
+│   ├── app/
+│   │   ├── auth/              # Modules related to user authentication
+│   │   ├── config/            # Configuration files
+│   │   ├── db/                # Database-related modules
+│   │   ├── models/            # Database models
+│   │   ├── routes/            # Route definitions
+│   │   └── schemas/           # Pydantic model definitions
+│   ├── main.py                # Application entry point
+│   └── requirements.txt       # Dependency list
+├── frontend/                # Frontend Application (Vue 3)
+│   ├── src/
+│   │   ├── assets/            # Static resources
+│   │   ├── components/        # Vue components
+│   │   ├── router/            # Routing configuration
+│   │   ├── stores/            # Pinia state management
+│   │   ├── views/             # Page views
+│   │   ├── App.vue            # Root component
+│   │   ├── main.js            # Application entry
+│   │   └── style.css          # Global styles
+│   ├── index.html             # HTML template
+│   └── package.json           # Dependency configuration
+└── docker-compose.yml        # Docker container orchestration
 ```
 
 ## Functional Modules
 
-### User Authentication
+### Backend Features
+
+#### User Authentication
 
 - **Registration**: Create a new user.
 - **Login**: Obtain an access token.
 - **Get Current User**: Validate the token and retrieve current user information.
 
-### Tool List
+#### Tool List
 
 - **Get Tool List**: Returns mock data for tools.
 
-### Work Record Management
+#### Work Record Management
 
 - **Create Record**: Add a new work record.
 - **Read Record**: Retrieve work records by date, month, or record ID.
@@ -37,17 +52,61 @@ backend/
 - **Delete Record**: Remove a work record.
 - **Query by Month**: Retrieve all work records for a specific month.
 
-## Dependencies
+### Frontend Features
 
-The project depends on the following libraries:
+#### User Authentication Interface
 
-- FastAPI: For building high-performance APIs.
-- SQLAlchemy: For database operations.
-- Pydantic: For data validation and modeling.
-- Bcrypt: For password hashing.
-- JWT: For generating and validating access tokens.
+- **Login**: Support username/password login and email verification code login.
+- **Registration**: Create a new user account.
+- **Forgot Password**: Reset password via email verification code.
+- **Email Verification**: Email verification for registration and password reset.
+
+#### Tool List
+
+- **Tool Display**: Display all available tools.
+- **Tool Categorization**: Display tools by category.
+
+#### Work Record Management
+
+- **Record Creation**: Add new work records.
+- **Record Query**: Query work records by date, month, or ID.
+- **Record Editing**: Modify existing work records.
+- **Record Deletion**: Delete unnecessary work records.
+- **Data Statistics**: Statistics of work records by month.
+
+#### Admin Dashboard
+
+- **User Management**: Manage system users.
+- **Permission Control**: Control user access permissions.
+
+#### Version Management
+
+- **Version Display**: Show frontend and backend version numbers.
+- **Automatic Detection**: Automatically detect backend version when application starts.
+
+## Technology Stack
+
+### Backend Technology Stack
+
+- **FastAPI**: For building high-performance APIs.
+- **SQLAlchemy**: For database operations.
+- **Pydantic**: For data validation and modeling.
+- **Bcrypt**: For password hashing.
+- **JWT**: For generating and validating access tokens.
+
+### Frontend Technology Stack
+
+- **Vue 3**: Progressive JavaScript framework.
+- **Vite**: Next-generation frontend build tool.
+- **Element Plus**: Vue 3 based UI component library.
+- **Pinia**: Vue 3 state management library.
+- **Vue Router**: Vue 3 routing manager.
+- **Axios**: Promise-based HTTP client.
+- **Crypto-js**: Cryptographic algorithm library.
 
 ## Installation Steps
+
+### Backend Installation
 
 1. Create a virtual environment:
    ```bash
@@ -77,6 +136,23 @@ The project depends on the following libraries:
 5. Start the application:
    ```bash
    uvicorn main:app --reload
+   ```
+
+### Frontend Installation
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+3. Build for production:
+   ```bash
+   npm run build
    ```
 
 ## Usage
