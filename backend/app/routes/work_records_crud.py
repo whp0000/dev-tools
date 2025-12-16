@@ -23,6 +23,10 @@ def get_work_records_by_month(db: Session, year: int, month: int, user_id: str):
     ).all()
 
 def create_work_record(db: Session, record: WorkRecordCreate, user_id: str):
+    # 手动检查字符长度限制
+    if len(record.content) > 1000:
+        raise ValueError("工作记录内容不能超过1000个字符")
+    
     # 检查是否已存在当天记录
     existing_record = db.query(WorkRecord).filter(
         WorkRecord.user_id == user_id,
@@ -62,6 +66,11 @@ def update_work_record(db: Session, record_id: int, record: WorkRecordUpdate, us
     db_record = get_work_record(db, record_id, user_id)
     if db_record:
         update_data = record.model_dump(exclude_unset=True)
+        
+        # 手动检查字符长度限制
+        if 'content' in update_data and len(update_data['content']) > 1000:
+            raise ValueError("工作记录内容不能超过1000个字符")
+            
         for field, value in update_data.items():
             setattr(db_record, field, value)
         db.commit()

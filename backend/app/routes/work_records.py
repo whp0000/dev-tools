@@ -102,19 +102,25 @@ def create_work_record_route(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    created_record = create_work_record(db, record, current_user.id)
-    
-    # 记录工具使用情况
-    tool_usage = ToolUsage(
-        user_id=current_user.id,
-        tool_name="工作记录",
-        ip_address=request.client.host if request.client else "unknown",
-        user_agent=request.headers.get("user-agent", "unknown")
-    )
-    db.add(tool_usage)
-    db.commit()
-    
-    return created_record
+    try:
+        created_record = create_work_record(db, record, current_user.id)
+        
+        # 记录工具使用情况
+        tool_usage = ToolUsage(
+            user_id=current_user.id,
+            tool_name="工作记录",
+            ip_address=request.client.host if request.client else "unknown",
+            user_agent=request.headers.get("user-agent", "unknown")
+        )
+        db.add(tool_usage)
+        db.commit()
+        
+        return created_record
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e)
+        )
 
 # 更新工作记录
 @router.put("/{record_id}", response_model=WorkRecord)
@@ -125,24 +131,30 @@ def update_work_record_route(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    db_record = update_work_record(db, record_id, record, current_user.id)
-    if not db_record:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Record not found or not authorized"
+    try:
+        db_record = update_work_record(db, record_id, record, current_user.id)
+        if not db_record:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Record not found or not authorized"
+            )
+        
+        # 记录工具使用情况
+        tool_usage = ToolUsage(
+            user_id=current_user.id,
+            tool_name="工作记录",
+            ip_address=request.client.host if request.client else "unknown",
+            user_agent=request.headers.get("user-agent", "unknown")
         )
-    
-    # 记录工具使用情况
-    tool_usage = ToolUsage(
-        user_id=current_user.id,
-        tool_name="工作记录",
-        ip_address=request.client.host if request.client else "unknown",
-        user_agent=request.headers.get("user-agent", "unknown")
-    )
-    db.add(tool_usage)
-    db.commit()
-    
-    return db_record
+        db.add(tool_usage)
+        db.commit()
+        
+        return db_record
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e)
+        )
 
 # 删除工作记录
 @router.delete("/{record_id}")

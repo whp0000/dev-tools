@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from pydantic.types import StringConstraints
 from datetime import datetime
 from typing import Optional
 
@@ -64,14 +65,14 @@ class TokenData(BaseModel):
 # 工作记录相关
 class WorkRecordBase(BaseModel):
     date: str
-    content: str
+    content: str = Field(..., max_length=1000, description="工作记录内容，最多1000个字符")
 
 class WorkRecordCreate(WorkRecordBase):
     pass
 
 class WorkRecordUpdate(BaseModel):
     date: Optional[str] = None
-    content: Optional[str] = None
+    content: Optional[str] = Field(None, max_length=1000, description="工作记录内容，最多1000个字符")
 
 class WorkRecord(WorkRecordBase):
     id: int

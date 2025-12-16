@@ -6,7 +6,7 @@
       </div>
       <div class="calendar-header">
         <el-button @click="prevMonth" type="primary" plain size="small">&lt;</el-button>
-        <el-title :level="3">{{ currentYear }}年{{ currentMonth + 1 }}月</el-title>
+        <h3 class="month-title">{{ currentYear }}年{{ currentMonth + 1 }}月</h3>
         <el-button @click="nextMonth" type="primary" plain size="small">&gt;</el-button>
       </div>
     </div>
@@ -38,8 +38,18 @@
             :data-date="day.date"
             @blur="updateRecord($event)"
             @dblclick.stop
+            @input="checkCharacterLimit($event)"
+            @keydown="checkCharacterLimit($event)"
           >
             {{ getRecordContent(day.date) }}
+          </div>
+          <!-- 字符数提醒 -->
+          <div 
+            v-if="day.isCurrentMonth" 
+            class="character-count"
+            :class="{ 'limit-exceeded': getCharacterCount(day.date) > 1000 }"
+          >
+            {{ getCharacterCount(day.date) }}/1000
           </div>
         </div>
       </div>
@@ -111,9 +121,30 @@ const getRecordContent = (date) => {
   return records.value[date]?.content || ''
 }
 
+// 获取特定日期的字符数
+const getCharacterCount = (date) => {
+  return records.value[date]?.content?.length || 0
+}
+
 // 获取特定日期的记录
 const getRecordForDate = (date) => {
   return records.value[date] || null
+}
+
+// 检查字符数限制
+const checkCharacterLimit = (event) => {
+  const element = event.target
+  const text = element.innerText
+  const MAX_LENGTH = 1000
+  
+  if (text.length > MAX_LENGTH) {
+    // 超出限制，截断文本
+    element.innerText = text.substring(0, MAX_LENGTH)
+    // 显示警告
+    alert('工作记录内容不能超过1000个字符')
+    // 保存截断后的内容
+    updateRecord(event)
+  }
 }
 
 // 获取整月记录
@@ -417,5 +448,36 @@ onMounted(() => {
 
 .day-content::-webkit-scrollbar-thumb:hover {
   background: #a1a1a1;
+}
+
+/* 字符数统计样式 */
+.character-count {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  font-size: 11px;
+  color: #888;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 2px 5px;
+  border-radius: 8px;
+  z-index: 2;
+  transition: all 0.3s ease;
+}
+
+/* 超出限制时的样式 */
+.character-count.limit-exceeded {
+  color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.1);
+  font-weight: bold;
+}
+
+/* 编辑状态下的字符数样式 */
+.day-content:focus + .character-count {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* 字符数统计的位置调整 */
+.day-card {
+  overflow: hidden;
 }
 </style>
