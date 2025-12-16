@@ -6,6 +6,10 @@ The project is a backend application written in Python using the FastAPI framewo
 
 这是一个基于 FastAPI + Vue 3 的全栈项目，提供工具列表、用户认证和工作记录管理功能。
 
+## 演示地址
+
+[www.whping.top](http://www.whping.top)
+
 ## 项目结构
 
 ```

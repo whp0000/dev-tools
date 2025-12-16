@@ -2,6 +2,10 @@
 
 This is a full-stack project built with FastAPI + Vue 3, providing features such as a tool list, user authentication, and work record management.
 
+## Demo Address
+
+[www.whping.top](http://www.whping.top)
+
 ## Project Structure
 
 ```
