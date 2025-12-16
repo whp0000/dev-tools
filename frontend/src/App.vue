@@ -3,13 +3,22 @@
     <router-view />
     <footer class="footer">
       <div class="footer-content">
-        <p>黑ICP备2022003877号</p>
+        <p>
+          <span class="version-info">
+            前端 v{{ versionStore.frontendVersion }} | 后端 v{{ versionStore.backendVersion || '加载中...' }}
+          </span>
+          &nbsp;|&nbsp;
+          <span>黑ICP备2022003877号</span>
+        </p>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup>
+import { useVersionStore } from './stores/versionStore'
+
+const versionStore = useVersionStore()
 </script>
 
 <style>

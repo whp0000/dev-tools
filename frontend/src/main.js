@@ -21,10 +21,17 @@ app.use(ElementPlus)
 
 // 应用启动时，检查是否有存储的token，如果有，自动获取用户信息
 import { useAuthStore } from './stores/authStore'
+import { useVersionStore } from './stores/versionStore'
+
 const authStore = useAuthStore()
+const versionStore = useVersionStore()
+
 const token = localStorage.getItem('token')
 if (token) {
   authStore.fetchCurrentUser()
 }
+
+// 应用启动时获取后端版本号
+versionStore.fetchBackendVersion()
 
 app.mount('#app')
