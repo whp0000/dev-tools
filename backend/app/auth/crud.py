@@ -71,4 +71,4 @@ def update_password_reset_code(db: Session, user_id: int, code: str):
     return db_user
 
 def get_all_users(db: Session):
-    return db.query(User).all()
+    return db.query(User)

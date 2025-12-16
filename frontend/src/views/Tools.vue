@@ -118,7 +118,8 @@ const logout = () => {
 
 <style scoped>
 .tools-container {
-  width: 100vh;
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 40px 20px;
   flex: 1;
@@ -130,10 +131,11 @@ const logout = () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 40px;
+  flex-wrap: wrap;
+  gap: 20px;
 }
 
 .user-info {
-  margin-top: 10px;
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -183,15 +185,15 @@ const logout = () => {
 
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
   min-height: 0;
 }
 
 .tool-card {
   background: white;
   border-radius: 16px;
-  padding: 30px;
+  padding: 25px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   cursor: pointer;
   transition: all 0.3s ease;
@@ -205,7 +207,7 @@ const logout = () => {
 }
 
 .tool-info h3 {
-  font-size: 24px;
+  font-size: 22px;
   color: #333;
   margin-bottom: 10px;
 }
@@ -214,13 +216,69 @@ const logout = () => {
   color: #667eea;
   font-weight: 600;
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .tool-status {
   color: #999;
   font-style: italic;
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .tools-container {
+    padding: 20px 15px;
+  }
+  
+  .tools-container h1 {
+    font-size: 28px;
+  }
+  
+  .header {
+    margin-bottom: 30px;
+  }
+  
+  .tools-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .tool-card {
+    padding: 20px;
+  }
+  
+  .tool-info h3 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tools-container {
+    padding: 15px 10px;
+  }
+  
+  .tools-container h1 {
+    font-size: 24px;
+  }
+  
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+  
+  .user-info {
+    align-self: flex-end;
+  }
+  
+  .tool-card {
+    padding: 18px;
+  }
+  
+  .tool-info h3 {
+    font-size: 18px;
+  }
 }
 </style>

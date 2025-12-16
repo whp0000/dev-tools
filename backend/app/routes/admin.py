@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
+from typing import Optional
 
 from app.auth.crud import get_user_by_username, get_all_users
 from app.auth.utils import verify_token
@@ -35,35 +36,109 @@ async def get_current_admin(current_user: User = Depends(get_current_user)):
     return current_user
 
 # 获取所有用户
-@router.get("/users", response_model=list[UserSchema])
+@router.get("/users")
 async def get_users(
-    current_admin: User = Depends(get_current_admin),
-    db: Session = Depends(get_db)
-):
-    return get_all_users(db)
-
-# 获取所有登录记录
-@router.get("/login-records", response_model=list[LoginRecordSchema])
-async def get_login_records(
+    username: Optional[str] = None,
     skip: int = 0,
     limit: int = 100,
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(LoginRecord).order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
+    # 根据用户名过滤
+    if username:
+        users = db.query(User).filter(User.username.contains(username)).offset(skip).limit(limit).all()
+        total_count = db.query(User).filter(User.username.contains(username)).count()
+    else:
+        users = get_all_users(db).offset(skip).limit(limit).all()
+        total_count = db.query(User).count()
+    
+    # 转换为字典列表
+    result = []
+    for user in users:
+        user_dict = user.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        user_dict.pop("_sa_instance_state", None)
+        result.append(user_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
+
+# 获取所有登录记录
+@router.get("/login-records")
+async def get_login_records(
+    username: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 100,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    # 关联查询获取用户名
+    query = db.query(LoginRecord, User.username).outerjoin(User, LoginRecord.user_id == User.id)
+    
+    # 支持按用户名筛选
+    if username:
+        query = query.filter(User.username.contains(username))
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表，将user_id替换为username
+    result = []
+    for record, username in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        # 添加username字段，替换user_id
+        record_dict["username"] = username or "未知用户"  # 登录失败时可能没有用户
+        del record_dict["user_id"]
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 获取所有工具使用记录
-@router.get("/tool-usage", response_model=list[ToolUsageSchema])
+@router.get("/tool-usage")
 async def get_tool_usage(
     skip: int = 0,
     limit: int = 100,
+    username: Optional[str] = None,
+    tool_name: Optional[str] = None,
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(ToolUsage).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    query = db.query(ToolUsage, User.username).outerjoin(User, ToolUsage.user_id == User.id)
+    
+    # 支持按用户名和工具名筛选
+    if username:
+        query = query.filter(User.username == username)
+    if tool_name:
+        query = query.filter(ToolUsage.tool_name == tool_name)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表，将user_id替换为username
+    result = []
+    for record, username in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        # 添加username字段，替换user_id
+        record_dict["username"] = username or "未知用户"
+        del record_dict["user_id"]
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 获取特定用户的登录记录
-@router.get("/users/{username}/login-records", response_model=list[LoginRecordSchema])
+@router.get("/users/{username}/login-records")
 async def get_user_login_records(
     username: str,
     skip: int = 0,
@@ -78,11 +153,32 @@ async def get_user_login_records(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
+    
     # 使用用户ID过滤登录记录
-    return db.query(LoginRecord).filter(LoginRecord.user_id == user.id).order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
+    query = db.query(LoginRecord).filter(LoginRecord.user_id == user.id)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(LoginRecord.login_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表，将user_id替换为username
+    result = []
+    for record in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        # 添加username字段，替换user_id
+        record_dict["username"] = username
+        del record_dict["user_id"]
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 获取特定用户的工具使用记录
-@router.get("/users/{username}/tool-usage", response_model=list[ToolUsageSchema])
+@router.get("/users/{username}/tool-usage")
 async def get_user_tool_usage(
     username: str,
     skip: int = 0,
@@ -97,11 +193,32 @@ async def get_user_tool_usage(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
+    
     # 使用用户ID过滤工具使用记录
-    return db.query(ToolUsage).filter(ToolUsage.user_id == user.id).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    query = db.query(ToolUsage).filter(ToolUsage.user_id == user.id)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表，将user_id替换为username
+    result = []
+    for record in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        # 添加username字段，替换user_id
+        record_dict["username"] = username
+        del record_dict["user_id"]
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 获取特定工具的使用记录
-@router.get("/tools/{tool_name}/usage", response_model=list[ToolUsageSchema])
+@router.get("/tools/{tool_name}/usage")
 async def get_tool_specific_usage(
     tool_name: str,
     skip: int = 0,
@@ -109,20 +226,66 @@ async def get_tool_specific_usage(
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(ToolUsage).filter(ToolUsage.tool_name == tool_name).order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    # 关联查询获取用户名
+    query = db.query(ToolUsage, User.username).outerjoin(User, ToolUsage.user_id == User.id).filter(ToolUsage.tool_name == tool_name)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(ToolUsage.usage_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表，将user_id替换为username
+    result = []
+    for record, username in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        # 添加username字段，替换user_id
+        record_dict["username"] = username or "未知用户"
+        del record_dict["user_id"]
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 获取所有注册记录
-@router.get("/register-records", response_model=list[RegisterRecordSchema])
+@router.get("/register-records")
 async def get_register_records(
+    username: Optional[str] = None,
+    email: Optional[str] = None,
     skip: int = 0,
     limit: int = 100,
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(RegisterRecord).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    query = db.query(RegisterRecord)
+    
+    # 支持按用户名和邮箱筛选
+    if username:
+        query = query.filter(RegisterRecord.username.contains(username))
+    if email:
+        query = query.filter(RegisterRecord.email.contains(email))
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表
+    result = []
+    for record in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 根据用户名获取注册记录
-@router.get("/users/{username}/register-records", response_model=list[RegisterRecordSchema])
+@router.get("/users/{username}/register-records")
 async def get_user_register_records(
     username: str,
     skip: int = 0,
@@ -130,10 +293,28 @@ async def get_user_register_records(
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(RegisterRecord).filter(RegisterRecord.username == username).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    # 使用用户名过滤注册记录
+    query = db.query(RegisterRecord).filter(RegisterRecord.username == username)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表
+    result = []
+    for record in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
 
 # 根据邮箱获取注册记录
-@router.get("/emails/{email}/register-records", response_model=list[RegisterRecordSchema])
+@router.get("/emails/{email}/register-records")
 async def get_email_register_records(
     email: str,
     skip: int = 0,
@@ -141,4 +322,22 @@ async def get_email_register_records(
     current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    return db.query(RegisterRecord).filter(RegisterRecord.email == email).order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    # 使用邮箱过滤注册记录
+    query = db.query(RegisterRecord).filter(RegisterRecord.email == email)
+    
+    # 获取总记录数
+    total_count = query.count()
+    
+    # 获取当前页数据
+    records = query.order_by(desc(RegisterRecord.register_time)).offset(skip).limit(limit).all()
+    
+    # 转换为字典列表
+    result = []
+    for record in records:
+        record_dict = record.__dict__.copy()
+        # 移除SQLAlchemy内部属性
+        record_dict.pop("_sa_instance_state", None)
+        result.append(record_dict)
+    
+    # 返回包含数据和总记录数的对象
+    return {"items": result, "total": total_count}
